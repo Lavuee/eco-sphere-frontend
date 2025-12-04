@@ -1,0 +1,175 @@
+<div class="max-w-6xl mx-auto">
+  
+  <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
+    <div>
+       <h2 class="text-3xl font-bold text-gray-800 flex items-center gap-2">
+         <i class="far fa-calendar-alt text-emerald-500"></i> Eco Events Calendar
+       </h2>
+       <p class="text-gray-500 mt-1">Join sustainability events near you.</p>
+    </div>
+    
+    <button 
+      (click)="goToRequestPage()" 
+      class="bg-emerald-500 hover:bg-emerald-600 text-white px-5 py-2.5 rounded-lg font-bold shadow-md transition flex items-center gap-2 cursor-pointer border-none">
+      <i class="fas fa-plus"></i> Request Event
+    </button>
+  </div>
+
+  <div class="flex gap-2 mb-10 overflow-x-auto pb-2">
+    <button 
+      *ngFor="let filter of filters"
+      (click)="activeFilter.set(filter)"
+      [class.bg-gray-800]="activeFilter() === filter"
+      [class.text-white]="activeFilter() === filter"
+      [class.bg-white]="activeFilter() !== filter"
+      [class.text-gray-600]="activeFilter() !== filter"
+      class="px-4 py-2 rounded-full text-sm font-medium border border-gray-200 hover:bg-gray-50 transition whitespace-nowrap">
+      {{ filter }}
+    </button>
+  </div>
+
+  <div *ngIf="loading()" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+     <div class="h-80 bg-gray-100 rounded-xl animate-pulse"></div>
+     <div class="h-80 bg-gray-100 rounded-xl animate-pulse"></div>
+     <div class="h-80 bg-gray-100 rounded-xl animate-pulse"></div>
+  </div>
+
+  <div *ngIf="!loading() && upcomingEvents().length === 0 && pastEvents().length === 0" class="bg-white border-2 border-dashed border-gray-300 rounded-xl p-16 flex flex-col items-center justify-center text-center text-gray-400">
+       <div class="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mb-4 text-2xl">
+         <i class="far fa-calendar"></i>
+       </div>
+       <p class="font-medium">No events found.</p>
+       <p class="text-sm mt-1">Be the first to request one!</p>
+  </div>
+
+  <div *ngIf="!loading() && upcomingEvents().length > 0" class="mb-16">
+    <h3 class="text-xl font-bold text-gray-800 mb-6 flex items-center gap-2">
+      <i class="far fa-clock text-emerald-500"></i> Upcoming Events
+    </h3>
+    
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      
+      <div *ngFor="let event of upcomingEvents()" class="bg-white rounded-xl shadow-sm overflow-hidden border border-gray-100 hover:shadow-md transition group h-full flex flex-col">
+        
+        <div class="h-40 bg-gray-100 relative flex items-center justify-center overflow-hidden shrink-0">
+           <img *ngIf="event.imageUrl" [src]="event.imageUrl" class="w-full h-full object-cover transition duration-500 group-hover:scale-105">
+           
+           <i *ngIf="!event.imageUrl" class="fas fa-calendar-check text-emerald-200 text-5xl transform group-hover:scale-110 transition duration-500"></i>
+           
+           <div class="absolute top-3 right-3 bg-white/90 text-emerald-800 text-[10px] font-bold px-2 py-1 rounded uppercase backdrop-blur-sm shadow-sm">
+             {{ event.category }}
+           </div>
+        </div>
+        
+        <div class="p-6 flex flex-col flex-1">
+           <h3 class="font-bold text-lg text-gray-800 mb-1 group-hover:text-emerald-600 transition">{{ event.title }}</h3>
+           
+           <p class="text-xs text-gray-400 mb-3">Organized by <span class="font-bold text-gray-600">{{ event.authorName || 'EcoSphere' }}</span></p>
+
+           <p class="text-gray-500 text-sm mb-4 line-clamp-2 flex-1">{{ event.description }}</p>
+           
+           <div class="space-y-3 text-xs text-gray-500 border-t border-gray-50 pt-4 mt-auto">
+              <div class="flex items-center gap-2">
+                <i class="far fa-calendar text-emerald-500 w-4 text-center"></i> 
+                <span class="font-semibold text-gray-700">
+                  {{ event.date ? (event.date | date:'mediumDate') : 'Date TBA' }}
+                </span>
+              </div>
+              <div class="flex items-center gap-2">
+                <i class="fas fa-map-marker-alt text-emerald-500 w-4 text-center"></i> 
+                {{ event.location }}
+              </div>
+              
+              <div class="flex items-center justify-between mt-2 pt-2 border-t border-gray-50">
+                  
+                  <div class="flex items-center gap-2">
+                    <i class="fas fa-user-friends text-emerald-500 w-4 text-center"></i> 
+                    <span class="font-bold text-gray-800">
+                      {{ event.attendeeIds ? event.attendeeIds.length : 0 }}
+                      <span *ngIf="event.maxAttendees && event.maxAttendees > 0" class="text-gray-400 font-normal"> / {{ event.maxAttendees }}</span>
+                    </span>
+                  </div>
+
+                  <ng-container *ngIf="authService.userProfile$ | async as user">
+                    
+                    <button *ngIf="event.attendeeIds?.includes(user.uid)" disabled 
+                      class="px-4 py-1.5 bg-gray-100 text-gray-500 rounded-full font-bold text-xs cursor-default flex items-center gap-1 border border-gray-200">
+                      <i class="fas fa-check"></i> Going
+                    </button>
+
+                    <button *ngIf="!event.attendeeIds?.includes(user.uid) && event.maxAttendees && event.maxAttendees > 0 && (event.attendeeIds?.length || 0) >= event.maxAttendees" disabled 
+                      class="px-4 py-1.5 bg-red-50 text-red-400 rounded-full font-bold text-xs cursor-default border border-red-100">
+                      Full
+                    </button>
+
+                    <button *ngIf="!event.attendeeIds?.includes(user.uid) && (!event.maxAttendees || event.maxAttendees === 0 || (event.attendeeIds?.length || 0) < event.maxAttendees)" 
+                      (click)="joinEvent(event)"
+                      [disabled]="joiningId() === event.id"
+                      class="px-4 py-1.5 bg-emerald-50 text-emerald-600 border border-emerald-200 rounded-full font-bold text-xs hover:bg-emerald-500 hover:text-white transition shadow-sm cursor-pointer min-w-[70px] flex justify-center">
+                      <span *ngIf="joiningId() === event.id"><i class="fas fa-spinner fa-spin"></i></span>
+                      <span *ngIf="joiningId() !== event.id">Join</span>
+                    </button>
+
+                  </ng-container>
+              </div>
+
+           </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div *ngIf="!loading() && pastEvents().length > 0" class="opacity-80 grayscale hover:grayscale-0 transition duration-500">
+    <h3 class="text-xl font-bold text-gray-800 mb-6 flex items-center gap-2">
+      <i class="fas fa-history text-gray-400"></i> Past Events
+    </h3>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      
+      <div *ngFor="let event of pastEvents()" class="bg-white rounded-xl shadow-sm overflow-hidden border border-gray-100 group">
+        
+        <div class="h-32 bg-gray-200 relative overflow-hidden">
+           <img *ngIf="event.imageUrl" [src]="event.imageUrl" class="w-full h-full object-cover opacity-70">
+           <div *ngIf="!event.imageUrl" class="w-full h-full flex items-center justify-center text-gray-400 text-4xl">
+             <i class="far fa-calendar-times"></i>
+           </div>
+           
+           <div class="absolute inset-0 bg-black/10 flex items-center justify-center">
+             <span class="bg-black/60 text-white px-3 py-1 rounded text-xs font-bold uppercase backdrop-blur-md border border-white/20">Event Ended</span>
+           </div>
+        </div>
+        
+        <div class="p-5">
+           <h3 class="font-bold text-md text-gray-700 mb-1">{{ event.title }}</h3>
+           <p class="text-xs text-gray-500 mb-3">{{ event.date | date:'mediumDate' }}</p>
+           
+           <div class="flex items-center gap-2 text-xs text-gray-400 border-t border-gray-50 pt-3">
+              <i class="fas fa-user-friends"></i> 
+              {{ event.attendeeIds?.length || 0 }} people attended
+           </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+<div *ngIf="showSuccessModal()" class="fixed inset-0 z-[100] flex items-center justify-center p-4">
+  
+  <div class="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity" (click)="closeModal()"></div>
+
+  <div class="relative bg-white rounded-2xl shadow-2xl p-8 max-w-sm w-full text-center transform scale-100 animate-bounce-in">
+    
+    <div class="w-20 h-20 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-6">
+      <i class="fas fa-ticket-alt text-4xl text-emerald-500"></i>
+    </div>
+    
+    <h2 class="text-2xl font-bold text-gray-800 mb-2">You're Going! 🎉</h2>
+    <p class="text-gray-500 mb-8">You have successfully joined this event. It has been added to your profile.</p>
+    
+    <button (click)="closeModal()" class="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-3 rounded-xl transition shadow-md">
+      Awesome!
+    </button>
+    
+  </div>
+</div>

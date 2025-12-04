@@ -1,0 +1,228 @@
+<div class="max-w-4xl mx-auto">
+  
+  <header class="mb-8">
+    <div class="bg-gradient-to-r from-emerald-500 to-teal-600 rounded-2xl p-8 text-white shadow-lg relative overflow-hidden">
+      <div class="relative z-10">
+        <div class="flex items-center gap-2 mb-2 opacity-90 text-sm font-medium">
+           <i class="fas fa-star"></i> Welcome to EcoSphere
+        </div>
+        <h1 class="text-4xl font-bold mb-2">
+          Hello, {{ (authService.userProfile$ | async)?.displayName?.split(' ')?.[0] || 'Eco Warrior' }}!
+        </h1>
+        <p class="opacity-90 max-w-xl leading-relaxed">
+          Share sustainability tips, discover eco-friendly ideas, and connect with a community passionate about making our planet greener.
+        </p>
+      </div>
+      <div class="absolute right-0 bottom-0 opacity-10 text-9xl transform translate-x-8 translate-y-8">
+        <i class="fas fa-leaf"></i>
+      </div>
+    </div>
+  </header>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+    
+    <div class="lg:col-span-2 space-y-6">
+
+      <div class="bg-white rounded-xl shadow-sm p-4 border border-gray-100">
+        <div class="flex justify-between items-center mb-3 px-1">
+          <h2 class="font-bold text-gray-800 text-lg">Community Feed</h2>
+          
+          <button *ngIf="activeHashtag()" (click)="clearHashtag()" class="text-xs font-bold text-red-500 bg-red-50 px-2 py-1 rounded hover:bg-red-100 transition flex items-center gap-1">
+            <i class="fas fa-times"></i> Filter: #{{ activeHashtag() }}
+          </button>
+        </div>
+
+        <div class="flex gap-2 bg-gray-50 p-1.5 rounded-lg">
+          <button 
+            *ngFor="let filter of filters"
+            (click)="setFilter(filter)"
+            class="flex-1 py-2 rounded-md text-sm font-bold transition-all duration-200"
+            [ngClass]="activeFilter() === filter && !activeHashtag() ? 'bg-white text-gray-800 shadow-sm' : 'text-gray-500 hover:bg-gray-200 hover:text-gray-700'">
+            {{ filter === 'All' ? 'All' : filter + 's' }}
+          </button>
+        </div>
+      </div>
+
+      <div>
+        <div *ngIf="loading()" class="animate-pulse bg-white p-6 rounded-xl shadow-sm h-32 mb-4"></div>
+
+        <div *ngIf="!loading() && filteredPosts().length === 0" class="bg-gray-50 p-8 rounded-xl text-center border border-gray-200 border-dashed">
+           <div class="text-4xl mb-2">🍃</div>
+           <p class="text-gray-500 font-medium">No posts found.</p>
+           <a routerLink="/create" class="text-emerald-600 font-bold text-sm hover:underline mt-2 inline-block">Create the first one!</a>
+        </div>
+
+        <div *ngFor="let post of filteredPosts()" class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 mb-4 transition hover:shadow-md">
+           
+           <div class="flex items-center justify-between mb-3">
+             <div class="flex items-center gap-3">
+               <div class="w-10 h-10 bg-purple-100 rounded-full flex items-center justify-center text-purple-600 font-bold uppercase text-sm">
+                 {{ post.authorName ? post.authorName.charAt(0) : 'A' }}
+               </div>
+               <div>
+                 <h3 class="font-bold text-sm text-gray-800">{{ post.authorName || 'Anonymous' }}</h3>
+                 <div class="flex items-center gap-2 text-xs text-gray-400 font-medium">
+                   <span>{{ post.createdAt?.toDate() | date:'mediumDate' }}</span>
+                   <span>•</span>
+                   <span class="bg-yellow-50 text-yellow-700 px-2 py-0.5 rounded uppercase font-bold text-[10px] tracking-wide border border-yellow-100">
+                     {{ post.type }}
+                   </span>
+                 </div>
+               </div>
+             </div>
+             
+             <ng-container *ngIf="authService.userProfile$ | async as user">
+                <button (click)="toggleSave(post)" class="text-gray-400 hover:text-emerald-600 transition p-2 rounded-full hover:bg-gray-50" [class.text-emerald-600]="post.savedBy?.includes(user.uid)">
+                  <i [class]="post.savedBy?.includes(user.uid) ? 'fas fa-bookmark' : 'far fa-bookmark'"></i>
+                </button>
+             </ng-container>
+           </div>
+
+           <h3 [routerLink]="['/feed', post.id]" class="font-bold text-xl text-gray-900 mb-2 cursor-pointer hover:text-emerald-600 transition">{{ post.title }}</h3>
+           
+           <div 
+             [innerHTML]="post.content | linkify" 
+             class="text-gray-600 text-sm mb-4 leading-relaxed whitespace-pre-wrap">
+           </div>
+
+           <div *ngIf="post.mediaUrls?.length" class="mb-4">
+             
+             <div *ngIf="post.mediaUrls!.length === 1" class="rounded-xl overflow-hidden bg-black border border-gray-100 flex items-center justify-center max-h-[600px]">
+                <ng-container *ngFor="let url of post.mediaUrls">
+                  <img *ngIf="url.match(/\.(jpeg|jpg|gif|png|webp)$/i)" [src]="url" class="w-full h-full object-contain">
+                  <video *ngIf="url.match(/\.(mp4|webm|ogg|mov)$/i)" [src]="url" controls class="w-full max-h-[600px]"></video>
+                  <audio *ngIf="url.match(/\.(mp3|wav)$/i)" [src]="url" controls class="w-full p-4 bg-gray-50"></audio>
+                </ng-container>
+             </div>
+
+             <div *ngIf="post.mediaUrls!.length > 1" 
+                  class="rounded-xl overflow-hidden grid gap-0.5 h-96"
+                  [ngClass]="{
+                    'grid-cols-2': post.mediaUrls!.length === 2,
+                    'grid-cols-2 grid-rows-2': post.mediaUrls!.length >= 3
+                  }">
+               
+               <ng-container *ngFor="let url of post.mediaUrls | slice:0:4; let i = index">
+                  <div class="relative w-full h-full bg-gray-100 group overflow-hidden"
+                       [ngClass]="{ 'row-span-2': post.mediaUrls!.length === 3 && i === 0 }">
+                    
+                    <img *ngIf="url.match(/\.(jpeg|jpg|gif|png|webp)$/i)" 
+                         [src]="url" 
+                         class="w-full h-full object-cover cursor-pointer hover:scale-105 transition duration-500" 
+                         [routerLink]="['/feed', post.id]">
+                    
+                    <video *ngIf="url.match(/\.(mp4|webm|ogg|mov)$/i)" [src]="url" class="w-full h-full object-cover"></video>
+                    
+                    <div *ngIf="url.match(/\.(mp4|webm|ogg|mov)$/i)" class="absolute inset-0 flex items-center justify-center pointer-events-none">
+                       <div class="w-10 h-10 bg-black/50 rounded-full flex items-center justify-center text-white backdrop-blur-sm">
+                         <i class="fas fa-play ml-1"></i>
+                       </div>
+                    </div>
+
+                    <div *ngIf="i === 3 && post.mediaUrls!.length > 4" 
+                         class="absolute inset-0 bg-black/60 flex items-center justify-center text-white font-bold text-3xl cursor-pointer hover:bg-black/70 transition" 
+                         [routerLink]="['/feed', post.id]">
+                      +{{ post.mediaUrls!.length - 4 }}
+                    </div>
+
+                  </div>
+               </ng-container>
+             </div>
+
+           </div>
+           
+           <div class="flex flex-wrap gap-2 mb-4">
+             <button *ngFor="let tag of post.tags" (click)="filterByHashtag(tag)" class="bg-emerald-50 text-emerald-600 px-2.5 py-1 rounded-md text-xs font-bold tracking-wide hover:bg-emerald-100 transition" [class.bg-emerald-200]="activeHashtag() === tag">
+               #{{ tag }}
+             </button>
+           </div>
+
+           <div class="flex items-center gap-6 text-gray-400 text-sm border-t border-gray-50 pt-4 mt-2">
+             <ng-container *ngIf="authService.userProfile$ | async as user">
+               <button (click)="toggleLike(post)" class="flex items-center gap-2 hover:text-red-500 transition group" [class.text-red-500]="post.likedBy?.includes(user.uid)">
+                 <i [class]="post.likedBy?.includes(user.uid) ? 'fas fa-heart' : 'far fa-heart'" class="text-lg group-hover:scale-110 transition-transform"></i>
+                 <span class="font-medium">{{ post.likes || 0 }}</span>
+               </button>
+             </ng-container>
+
+             <a [routerLink]="['/feed', post.id]" class="flex items-center gap-2 hover:text-blue-500 transition cursor-pointer no-underline text-gray-400 group">
+               <i class="far fa-comment text-lg group-hover:scale-110 transition-transform"></i>
+               <span class="font-medium">{{ post.comments?.length || 0 }}</span>
+             </a>
+
+             <button (click)="onShare(post, $event)" class="ml-auto hover:text-emerald-600 hover:bg-emerald-50 text-gray-400 p-2 rounded-full transition duration-200" title="Share">
+               <i class="fas fa-share-alt"></i>
+             </button>
+           </div>
+
+        </div>
+      </div>
+
+      <div class="mt-8 pt-8 border-t border-gray-200">
+        <h2 class="font-bold text-gray-800 flex items-center gap-2 mb-4 text-lg">
+          <i class="fas fa-globe-americas text-emerald-500"></i> Global Eco News
+        </h2>
+        
+        <div class="grid gap-4">
+          <div *ngFor="let article of articles()" class="bg-white p-4 rounded-xl shadow-sm border border-gray-100 hover:shadow-md transition group flex gap-4 items-start overflow-hidden">
+             
+             <div *ngIf="article.image" class="w-24 h-24 bg-gray-100 rounded-lg flex-shrink-0 overflow-hidden relative">
+               <img [src]="article.image" class="w-full h-full object-cover transition duration-500 group-hover:scale-110" alt="News Thumbnail">
+             </div>
+
+             <div class="flex-1 min-w-0">
+                <h3 class="font-bold text-gray-800 group-hover:text-emerald-600 transition text-sm mb-1 leading-snug line-clamp-2">
+                  <a [href]="article.link" target="_blank">{{ article.title }}</a>
+                </h3>
+                
+                <p *ngIf="article.summary" class="text-xs text-gray-500 line-clamp-2 mb-2">{{ article.summary }}</p>
+
+                <a [href]="article.link" target="_blank" class="text-[10px] font-bold text-emerald-600 uppercase tracking-wide hover:underline flex items-center gap-1 mt-1">
+                  Read Article <i class="fas fa-external-link-alt"></i>
+                </a>
+             </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="lg:col-span-1 hidden lg:block">
+       <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 sticky top-6">
+        <h3 class="font-bold text-gray-800 mb-4 flex items-center gap-2 text-lg">
+          <span class="text-orange-500"><i class="fas fa-fire"></i></span> Trending Topics
+        </h3>
+        
+        <div class="space-y-1">
+          <div *ngFor="let topic of trendingTopics(); let i = index" (click)="filterByHashtag(topic.tag)" class="flex justify-between items-center p-3 rounded-lg hover:bg-gray-50 transition cursor-pointer group" [class.bg-emerald-50]="activeHashtag() === topic.tag">
+            <div>
+              <div class="text-sm font-bold text-gray-700 group-hover:text-emerald-600">#{{ topic.tag }}</div>
+              <div class="text-xs text-gray-400">{{ topic.count }} posts</div>
+            </div>
+            <span *ngIf="i === 0" class="text-emerald-500"><i class="fas fa-trophy"></i></span>
+            <span *ngIf="i > 0" class="text-xs font-bold text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full">#{{ i + 1 }}</span>
+          </div>
+          <p *ngIf="trendingTopics().length === 0" class="text-sm text-gray-400 italic p-2">No trending tags yet.</p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div *ngIf="showToast()" class="fixed bottom-6 left-1/2 transform -translate-x-1/2 z-50 animate-fade-in-up">
+  <div class="bg-gray-900 text-white px-6 py-3 rounded-full shadow-lg flex items-center gap-3">
+    <i class="fas fa-check-circle text-emerald-400"></i>
+    <span class="font-medium text-sm">{{ toastMessage() }}</span>
+  </div>
+</div>
+
+<style>
+  @keyframes fadeInUp {
+    from { opacity: 0; transform: translate(-50%, 20px); }
+    to { opacity: 1; transform: translate(-50%, 0); }
+  }
+  .animate-fade-in-up {
+    animation: fadeInUp 0.3s ease-out forwards;
+  }
+</style>

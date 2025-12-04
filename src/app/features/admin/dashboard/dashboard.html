@@ -1,0 +1,40 @@
+<div class="bg-white rounded-xl shadow-sm border border-gray-100 min-h-[400px]">
+        
+        <div class="px-6 pt-6 border-b border-gray-100 flex gap-4">
+          <button (click)="activeTab.set('posts')" [class.bg-purple-50]="activeTab() === 'posts'" class="px-6 py-2 rounded-t-lg text-sm font-bold transition">
+            Pending Posts ({{ pendingPosts().length }})
+          </button>
+           <button (click)="activeTab.set('events')" [class.bg-purple-50]="activeTab() === 'events'" class="px-6 py-2 rounded-t-lg text-sm font-bold transition">
+            Pending Events ({{ pendingEvents().length }})
+          </button>
+        </div>
+
+        <div *ngIf="activeTab() === 'posts'">
+          <div *ngFor="let post of pendingPosts()" class="p-6 border-b border-gray-50 flex justify-between">
+             <div>
+               <h4 class="font-bold">{{ post.title }}</h4>
+               <p class="text-sm text-gray-500">{{ post.type }} by {{ post.authorName }}</p>
+             </div>
+             <div class="flex gap-2">
+               <button (click)="approvePost(post.id!)" class="text-green-600 font-bold">Approve</button>
+               <button (click)="rejectPost(post.id!)" class="text-red-500 font-bold">Reject</button>
+             </div>
+          </div>
+           <div *ngIf="pendingPosts().length === 0" class="p-10 text-center text-gray-400">No pending posts.</div>
+        </div>
+
+        <div *ngIf="activeTab() === 'events'">
+           <div *ngFor="let event of pendingEvents()" class="p-6 border-b border-gray-50 flex justify-between">
+             <div>
+               <h4 class="font-bold">{{ event.title }}</h4>
+               <p class="text-sm text-gray-500">{{ event.date }} • {{ event.location }}</p>
+             </div>
+             <div class="flex gap-2">
+               <button (click)="approveEvent(event.id!)" class="text-green-600 font-bold">Approve</button>
+               <button (click)="rejectEvent(event.id!)" class="text-red-500 font-bold">Reject</button>
+             </div>
+          </div>
+          <div *ngIf="pendingEvents().length === 0" class="p-10 text-center text-gray-400">No pending events.</div>
+        </div>
+
+      </div>

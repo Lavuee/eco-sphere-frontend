@@ -1,0 +1,61 @@
+<div class="min-h-screen flex items-center justify-center bg-gray-50 font-sans">
+      
+      <div class="bg-white p-10 rounded-2xl shadow-lg w-full max-w-md text-center border border-gray-100">
+        
+        <div class="flex justify-center mb-6">
+          <div class="w-16 h-16 bg-emerald-50 rounded-full flex items-center justify-center p-1">
+             <div class="w-full h-full rounded-full bg-emerald-500 flex items-center justify-center text-2xl text-white">
+               <i class="fas fa-leaf"></i>
+             </div> 
+          </div>
+        </div>
+
+        <h1 class="text-2xl font-bold text-gray-900 mb-1">Welcome to EcoSphere</h1>
+        <p class="text-gray-500 text-sm mb-8">Sign in to continue</p>
+
+        <button (click)="onGoogleLogin()" type="button" class="w-full bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 font-medium py-2.5 rounded-lg flex items-center justify-center gap-3 transition mb-6 cursor-pointer">
+          <img src="https://www.svgrepo.com/show/475656/google-color.svg" class="w-5 h-5" alt="Google" />
+          Continue with Google
+        </button>
+
+        <div class="flex items-center gap-4 mb-6">
+          <div class="h-px bg-gray-200 flex-1"></div>
+          <span class="text-gray-400 text-xs font-medium uppercase">OR</span>
+          <div class="h-px bg-gray-200 flex-1"></div>
+        </div>
+
+        <form (ngSubmit)="onLogin()" class="space-y-4 text-left">
+          
+          <div>
+            <label class="block text-xs font-bold text-gray-500 mb-1 ml-1">Email</label>
+            <div class="relative">
+              <i class="far fa-envelope absolute left-4 top-3.5 text-gray-400"></i>
+              <input [(ngModel)]="email" name="email" type="email" placeholder="you@example.com" class="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-lg text-gray-700 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 bg-gray-50/50">
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-gray-500 mb-1 ml-1">Password</label>
+            <div class="relative">
+              <i class="fas fa-lock absolute left-4 top-3.5 text-gray-400"></i>
+              <input [(ngModel)]="password" name="password" type="password" placeholder="••••••••" class="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-lg text-gray-700 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 bg-gray-50/50">
+            </div>
+          </div>
+
+          <button type="submit" class="w-full bg-gray-900 hover:bg-gray-800 text-white font-bold py-3 rounded-lg transition shadow-md mt-2 cursor-pointer">
+            Sign in
+          </button>
+
+        </form>
+
+        <div class="flex justify-between items-center mt-6 text-sm">
+          <button type="button" (click)="onForgotPassword()" class="text-gray-500 hover:text-gray-800 cursor-pointer">Forgot password?</button>
+          
+          <div class="text-gray-500">
+            Need an account? 
+            <a routerLink="/register" class="font-bold text-gray-900 hover:underline cursor-pointer">Sign up</a>
+          </div>
+        </div>
+
+      </div>
+    </div>

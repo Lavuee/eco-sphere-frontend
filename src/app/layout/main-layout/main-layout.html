@@ -1,0 +1,126 @@
+<div class="flex min-h-screen bg-gray-50 font-sans">
+  
+  <aside class="w-64 bg-white fixed h-full shadow-md flex flex-col z-50 hidden md:flex">
+    
+    <div class="p-6 flex items-center gap-2">
+      <div class="w-8 h-8 bg-emerald-500 rounded-full flex items-center justify-center text-white font-bold shadow-sm">
+        <i class="fas fa-leaf"></i>
+      </div>
+      <div>
+        <h1 class="text-xl font-bold text-gray-800 tracking-tight">EcoSphere</h1>
+        <p class="text-[10px] text-emerald-600 uppercase tracking-wider font-semibold">Sustainability Hub</p>
+      </div>
+    </div>
+
+    <nav class="flex-1 px-4 space-y-1 mt-4">
+      <a routerLink="/feed" routerLinkActive="bg-emerald-50 text-emerald-700" class="flex items-center gap-3 px-4 py-3 text-gray-600 rounded-lg hover:bg-gray-50 transition cursor-pointer">
+        <i class="fas fa-home w-5 text-center"></i> <span class="font-medium">Feed</span>
+      </a>
+      <a routerLink="/events" routerLinkActive="bg-emerald-50 text-emerald-700" class="flex items-center gap-3 px-4 py-3 text-gray-600 rounded-lg hover:bg-gray-50 transition cursor-pointer">
+        <i class="far fa-calendar-alt w-5 text-center"></i> <span class="font-medium">Events</span>
+      </a>
+      <a routerLink="/waste-guide" routerLinkActive="bg-emerald-50 text-emerald-700" class="flex items-center gap-3 px-4 py-3 text-gray-600 rounded-lg hover:bg-gray-50 transition group cursor-pointer">
+        <i class="fas fa-search w-5 text-center"></i> <span class="font-medium">Waste Guide</span>
+      </a>
+      <a routerLink="/create" routerLinkActive="bg-emerald-50 text-emerald-700" class="flex items-center gap-3 px-4 py-3 text-gray-600 rounded-lg hover:bg-gray-50 transition cursor-pointer">
+        <i class="fas fa-plus-circle w-5 text-center"></i> <span class="font-medium">Create Post</span>
+      </a>
+      
+      <a routerLink="/notifications" routerLinkActive="bg-emerald-50 text-emerald-700" class="flex items-center justify-between px-4 py-3 text-gray-600 rounded-lg hover:bg-gray-50 transition cursor-pointer group">
+        <div class="flex items-center gap-3">
+          <i class="far fa-bell w-5 text-center"></i> 
+          <span class="font-medium">Notifications</span>
+        </div>
+        <div *ngIf="(unreadCount$ | async) as count" class="bg-red-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-sm">
+          {{ count > 99 ? '99+' : count }}
+        </div>
+      </a>
+
+      <a routerLink="/profile" routerLinkActive="bg-emerald-50 text-emerald-700" class="flex items-center gap-3 px-4 py-3 text-gray-600 rounded-lg hover:bg-gray-50 transition cursor-pointer">
+        <i class="far fa-user w-5 text-center"></i> <span class="font-medium">Profile</span>
+      </a>
+    </nav>
+
+    <div class="px-6 py-4 border-t border-gray-100" *ngIf="(auth.userProfile$ | async)?.role === 'admin'">
+      <h3 class="text-xs font-semibold text-emerald-600 uppercase mb-2 tracking-wider flex justify-between items-center">
+        Admin Tools
+        <span *ngIf="(adminPendingCount$ | async) as count" class="bg-red-100 text-red-600 text-[10px] px-2 rounded-full">
+          {{ count }} New
+        </span>
+      </h3>
+      <nav class="space-y-1">
+        <a routerLink="/admin" routerLinkActive="bg-emerald-50 text-emerald-700" [routerLinkActiveOptions]="{exact: true}" class="flex items-center justify-between px-2 py-2 text-gray-500 hover:text-emerald-700 text-sm cursor-pointer rounded-md hover:bg-gray-50 transition">
+          <div class="flex items-center gap-3">
+            <i class="fas fa-shield-alt w-5 text-center"></i> <span>Dashboard</span>
+          </div>
+          <div *ngIf="(adminPendingCount$ | async) as count" class="bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[20px] text-center">
+            {{ count }}
+          </div>
+        </a>
+        <a routerLink="/admin/analytics" routerLinkActive="bg-emerald-50 text-emerald-700" class="flex items-center gap-3 px-2 py-2 text-gray-500 hover:text-emerald-700 text-sm cursor-pointer rounded-md hover:bg-gray-50 transition">
+          <i class="fas fa-chart-line w-5 text-center"></i> Analytics
+        </a>
+        <a routerLink="/admin/users" routerLinkActive="bg-emerald-50 text-emerald-700" class="flex items-center gap-3 px-2 py-2 text-gray-500 hover:text-emerald-700 text-sm cursor-pointer rounded-md hover:bg-gray-50 transition">
+          <i class="fas fa-users w-5 text-center"></i> Users
+        </a>
+      </nav>
+    </div>
+
+    <div class="p-4 border-t border-gray-100 bg-gray-50">
+      
+      <div *ngIf="!(auth.userProfile$ | async)" class="flex items-center gap-3 animate-pulse">
+         <div class="w-10 h-10 bg-gray-200 rounded-full"></div>
+         <div class="h-4 bg-gray-200 rounded w-24"></div>
+      </div>
+
+      <div *ngIf="auth.userProfile$ | async as user" class="flex items-center gap-3">
+        <div class="w-10 h-10 bg-emerald-500 rounded-full flex items-center justify-center text-white font-bold shadow-sm uppercase">
+          {{ user.displayName ? user.displayName.charAt(0) : 'U' }}
+        </div>
+        
+        <div class="flex-1 min-w-0">
+          <h4 class="text-sm font-bold text-gray-800 truncate">{{ user.displayName || 'User' }}</h4>
+          <p class="text-xs text-emerald-600 font-bold">
+            {{ (ecoScore$ | async) || 0 }} Eco Points
+          </p>
+        </div>
+        
+        <button (click)="openLogoutModal()" class="text-gray-400 hover:text-red-500 text-xs flex items-center gap-1 p-2 rounded-full hover:bg-red-50 transition" title="Logout">
+          <i class="fas fa-sign-out-alt text-lg"></i>
+        </button>
+      </div>
+
+    </div>
+
+  </aside>
+
+  <main class="flex-1 md:ml-64 p-8 overflow-y-auto h-screen relative">
+    <router-outlet></router-outlet>
+  </main>
+
+  <div *ngIf="showLogoutModal()" class="fixed inset-0 z-[100] flex items-center justify-center p-4">
+    
+    <div class="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity" (click)="closeLogoutModal()"></div>
+
+    <div class="relative bg-white rounded-2xl shadow-2xl p-8 max-w-sm w-full text-center transform scale-100 animate-bounce-in">
+      
+      <div class="w-20 h-20 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-6">
+        <i class="fas fa-sign-out-alt text-4xl text-red-500 pl-2"></i>
+      </div>
+      
+      <h2 class="text-2xl font-bold text-gray-800 mb-2">Log Out?</h2>
+      <p class="text-gray-500 mb-8">Are you sure you want to sign out of EcoSphere?</p>
+      
+      <div class="flex gap-3">
+        <button (click)="closeLogoutModal()" class="flex-1 py-3 bg-white border border-gray-300 rounded-xl font-bold text-gray-700 hover:bg-gray-50 transition shadow-sm">
+          Cancel
+        </button>
+        <button (click)="confirmLogout()" class="flex-1 py-3 bg-red-500 text-white rounded-xl font-bold hover:bg-red-600 transition shadow-md">
+          Log Out
+        </button>
+      </div>
+      
+    </div>
+  </div>
+
+</div>

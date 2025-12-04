@@ -1,0 +1,150 @@
+<div class="max-w-5xl mx-auto" *ngIf="auth.userProfile$ | async as user; else loadingState">
+  
+  <div class="bg-white rounded-2xl shadow-sm p-8 mb-8 flex flex-col md:flex-row items-center md:items-start gap-8 border border-gray-100 relative">
+    
+    <div class="w-32 h-32 rounded-full bg-emerald-500 flex items-center justify-center text-white text-5xl font-bold border-4 border-emerald-100 shadow-sm uppercase">
+      {{ user.displayName ? user.displayName.charAt(0) : 'U' }}
+    </div>
+
+    <div class="flex-1 text-center md:text-left pt-2">
+      <h1 class="text-3xl font-bold text-gray-900">{{ user.displayName || 'Anonymous User' }}</h1>
+      <p class="text-gray-500 mb-3">{{ user.email }}</p>
+      
+      <span class="bg-emerald-100 text-emerald-700 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wide">
+        {{ user.role }}
+      </span>
+
+      <p class="text-gray-600 mt-4 italic">"{{ user.bio || 'I am new to EcoSphere!' }}"</p>
+    </div>
+
+    <a routerLink="/profile/edit" class="absolute top-6 right-6 bg-gray-900 hover:bg-gray-700 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 cursor-pointer no-underline">
+      <i class="fas fa-edit"></i> Edit
+    </a>
+
+    <div class="w-full mt-8 grid grid-cols-2 md:grid-cols-4 gap-4 pt-6 border-t border-gray-50">
+      <div class="bg-emerald-50 p-4 rounded-xl border border-emerald-100 text-center md:text-left">
+         <div class="text-emerald-600 text-xs font-bold uppercase mb-1 flex items-center justify-center md:justify-start gap-1"><i class="fas fa-leaf"></i> Eco Points</div>
+         <div class="text-2xl font-black text-emerald-800">{{ stats().points }}</div>
+      </div>
+      <div class="bg-blue-50 p-4 rounded-xl border border-blue-100 text-center md:text-left">
+         <div class="text-blue-600 text-xs font-bold uppercase mb-1 flex items-center justify-center md:justify-start gap-1"><i class="far fa-file-alt"></i> Posts</div>
+         <div class="text-2xl font-black text-blue-800">{{ stats().postCount }}</div>
+      </div>
+      <div class="bg-purple-50 p-4 rounded-xl border border-purple-100 text-center md:text-left">
+         <div class="text-purple-600 text-xs font-bold uppercase mb-1 flex items-center justify-center md:justify-start gap-1"><i class="far fa-calendar"></i> Events</div>
+         <div class="text-2xl font-black text-purple-800">{{ stats().eventCount }}</div>
+      </div>
+      <div class="bg-orange-50 p-4 rounded-xl border border-orange-100 text-center md:text-left">
+         <div class="text-orange-600 text-xs font-bold uppercase mb-1 flex items-center justify-center md:justify-start gap-1"><i class="fas fa-medal"></i> Badges</div>
+         <div class="text-2xl font-black text-orange-800">{{ stats().badgeCount }}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="flex gap-8 border-b border-gray-200 mb-6 px-4">
+    <button 
+      (click)="activeTab.set('posts')"
+      [class.border-b-2]="activeTab() === 'posts'"
+      [class.border-emerald-500]="activeTab() === 'posts'"
+      [class.text-emerald-600]="activeTab() === 'posts'"
+      class="pb-3 px-1 font-bold text-gray-400 hover:text-gray-700 transition">
+      My Posts ({{ stats().postCount }})
+    </button>
+    <button 
+      (click)="activeTab.set('saved')"
+      [class.border-b-2]="activeTab() === 'saved'"
+      [class.border-emerald-500]="activeTab() === 'saved'"
+      [class.text-emerald-600]="activeTab() === 'saved'"
+      class="pb-3 px-1 font-bold text-gray-400 hover:text-gray-700 transition">
+      Saved ({{ stats().savedCount }})
+    </button>
+    <button 
+      (click)="activeTab.set('events')"
+      [class.border-b-2]="activeTab() === 'events'"
+      [class.border-emerald-500]="activeTab() === 'events'"
+      [class.text-emerald-600]="activeTab() === 'events'"
+      class="pb-3 px-1 font-bold text-gray-400 hover:text-gray-700 transition">
+      My Events ({{ stats().eventCount }})
+    </button>
+  </div>
+
+  <div *ngIf="activeTab() === 'posts'" class="space-y-4">
+    <div *ngIf="myPosts().length === 0" class="text-center py-10 text-gray-400 bg-gray-50 rounded-xl">
+      You haven't posted anything yet.
+    </div>
+
+    <div *ngFor="let post of myPosts()" class="bg-white rounded-xl shadow-sm p-6 border border-gray-100 flex gap-4 transition hover:shadow-md">
+       <div class="w-32 h-24 bg-gray-100 rounded-lg flex-shrink-0 flex items-center justify-center text-gray-300">
+         <i class="fas fa-image text-2xl"></i>
+       </div>
+       <div class="flex-1">
+          <div class="flex justify-between items-start">
+             <h3 [routerLink]="['/feed', post.id]" class="font-bold text-lg text-gray-900 mb-1 cursor-pointer hover:text-emerald-600 transition">{{ post.title }}</h3>
+             <span class="bg-yellow-100 text-yellow-700 text-[10px] font-bold px-2 py-0.5 rounded uppercase">{{ post.type }}</span>
+          </div>
+          <p [routerLink]="['/feed', post.id]" class="text-gray-500 text-sm line-clamp-2 mb-3 cursor-pointer hover:text-gray-800 transition">{{ post.content }}</p>
+          <div class="flex items-center gap-4 text-xs text-gray-400">
+            <span><i class="fas fa-heart text-red-400 mr-1"></i> {{ post.likes }} Likes</span>
+            <span class="ml-auto text-xs text-gray-300">{{ post.createdAt?.toDate() | date:'mediumDate' }}</span>
+          </div>
+       </div>
+    </div>
+  </div>
+
+  <div *ngIf="activeTab() === 'saved'" class="space-y-4">
+    <div *ngIf="savedPosts().length === 0" class="text-center py-10 text-gray-400 bg-gray-50 rounded-xl">
+      You haven't saved any posts yet.
+    </div>
+
+    <div *ngFor="let post of savedPosts()" class="bg-white rounded-xl shadow-sm p-6 border border-gray-100 flex gap-4 transition hover:shadow-md">
+       <div class="w-1 bg-emerald-500 rounded-full h-full self-stretch mr-2"></div>
+       
+       <div class="flex-1">
+          <div class="flex justify-between items-start">
+             <h3 [routerLink]="['/feed', post.id]" class="font-bold text-lg text-gray-900 mb-1 cursor-pointer hover:text-emerald-600 transition">{{ post.title }}</h3>
+             <div class="flex items-center gap-2">
+               <span class="text-xs text-gray-400 italic">by {{ post.authorName }}</span>
+               <i class="fas fa-bookmark text-emerald-600"></i>
+             </div>
+          </div>
+          <p [routerLink]="['/feed', post.id]" class="text-gray-500 text-sm line-clamp-2 mb-3 cursor-pointer hover:text-gray-800 transition">{{ post.content }}</p>
+          <div class="flex items-center gap-4 text-xs text-gray-400">
+            <span><i class="fas fa-heart text-red-400 mr-1"></i> {{ post.likes }} Likes</span>
+            <span><i class="fas fa-comment text-blue-400 mr-1"></i> {{ post.comments?.length || 0 }} Comments</span>
+          </div>
+       </div>
+    </div>
+  </div>
+
+  <div *ngIf="activeTab() === 'events'" class="space-y-4">
+    <div *ngIf="myEvents().length === 0" class="text-center py-10 text-gray-400 bg-gray-50 rounded-xl">
+      You haven't organized any events yet.
+    </div>
+
+    <div *ngFor="let event of myEvents()" class="bg-white rounded-xl shadow-sm p-6 border border-gray-100 flex gap-4 transition hover:shadow-md">
+        <div class="w-16 h-16 bg-purple-100 rounded-lg flex flex-col items-center justify-center text-purple-600 font-bold shrink-0">
+           <span class="text-xs uppercase">{{ event.date | date:'MMM' }}</span>
+           <span class="text-xl">{{ event.date | date:'dd' }}</span>
+        </div>
+        <div>
+           <h3 class="font-bold text-lg text-gray-900">{{ event.title }}</h3>
+           <p class="text-sm text-gray-500"><i class="fas fa-map-marker-alt mr-1"></i> {{ event.location }}</p>
+           <p class="text-xs text-gray-400 mt-2">{{ event.attendeeIds?.length || 0 }} people going</p>
+        </div>
+    </div>
+  </div>
+
+  <div class="flex justify-end mt-12 pt-6 border-t border-gray-100">
+    <button (click)="auth.deleteAccount()" class="text-red-500 hover:text-red-700 text-sm font-bold flex items-center gap-2 px-4 py-2 border border-red-100 rounded-lg hover:bg-red-50 transition">
+      <i class="fas fa-trash"></i> Delete Account
+    </button>
+  </div>
+
+</div>
+
+<ng-template #loadingState>
+  <div class="text-center p-20 text-gray-400">
+     <i class="fas fa-circle-notch fa-spin text-4xl mb-4"></i>
+     <p>Loading profile...</p>
+  </div>
+</ng-template>

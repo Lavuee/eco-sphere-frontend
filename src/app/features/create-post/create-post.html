@@ -1,0 +1,119 @@
+<div class="max-w-3xl mx-auto">
+  
+  <div class="mb-8 text-center">
+    <h2 class="text-3xl font-bold text-gray-800 flex items-center justify-center gap-2">
+      <i class="fas fa-pen-fancy text-emerald-500"></i> Create New Post
+    </h2>
+    <p class="text-gray-500 mt-1">Share your eco-friendly tips with the community.</p>
+  </div>
+
+  <div class="bg-white rounded-xl shadow-sm p-8 border border-gray-200">
+    
+    <form (ngSubmit)="submitPost()" class="space-y-6">
+      
+      <div>
+        <label class="block text-sm font-bold text-gray-700 mb-2">Post Type</label>
+        <div class="relative">
+          <select [(ngModel)]="post.type" name="type" class="w-full border border-gray-300 rounded-lg p-3 appearance-none bg-white text-gray-700 cursor-pointer">
+            <option value="Tip">💡 Tip</option>
+            <option value="Article">📄 Article</option>
+            <option value="Idea">✨ Idea</option>
+          </select>
+          <div class="absolute inset-y-0 right-0 flex items-center px-3 pointer-events-none text-gray-500">
+            <i class="fas fa-chevron-down text-xs"></i>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-sm font-bold text-gray-700 mb-2">Title *</label>
+        <input [(ngModel)]="post.title" name="title" type="text" placeholder="Enter title..." class="w-full border border-gray-300 rounded-lg p-3" required>
+      </div>
+
+      <div>
+        <label class="block text-sm font-bold text-gray-700 mb-2">Content</label>
+        <textarea [(ngModel)]="post.content" name="content" rows="6" placeholder="Share your knowledge..." class="w-full border border-gray-300 rounded-lg p-3"></textarea>
+      </div>
+
+      <div>
+        <div class="flex justify-between items-center mb-2">
+           <label class="block text-sm font-bold text-gray-700">Media (Optional)</label>
+           
+           <span class="text-xs font-bold px-2 py-1 rounded bg-gray-100" 
+                 [class.text-red-500]="+totalSizeMB() > 50" 
+                 [class.text-gray-500]="+totalSizeMB() <= 50">
+             {{ totalSizeMB() }} MB / 50 MB
+           </span>
+        </div>
+        
+        <input #fileInput type="file" multiple (change)="onFilesSelected($event)" class="hidden" accept="image/*,video/*,audio/*">
+
+        <div (click)="fileInput.click()" class="border-2 border-dashed border-emerald-200 bg-emerald-50/30 rounded-lg p-8 text-center hover:bg-emerald-50 transition cursor-pointer">
+          <i class="fas fa-photo-video text-3xl text-emerald-500 mb-2"></i>
+          <p class="text-sm text-gray-500 font-medium">Click to add photos or videos</p>
+        </div>
+
+        <div *ngIf="previews().length > 0" class="grid grid-cols-3 gap-2 mt-4">
+          <div *ngFor="let url of previews(); let i = index" class="relative aspect-square bg-gray-100 rounded-lg overflow-hidden border border-gray-200">
+            <img *ngIf="isImage(tempFiles[i])" [src]="url" class="w-full h-full object-cover">
+            <div *ngIf="!isImage(tempFiles[i])" class="w-full h-full flex items-center justify-center text-gray-400">
+               <i class="fas fa-film text-2xl"></i>
+            </div>
+            <button type="button" (click)="removeFile(i)" class="absolute top-1 right-1 bg-black/50 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs hover:bg-red-500">
+              <i class="fas fa-times"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-sm font-bold text-gray-700 mb-2">Tags</label>
+        <div class="flex gap-2 mb-3">
+          <input #tagInput (keyup.enter)="addTag(tagInput)" type="text" placeholder="Add tag + Enter" class="flex-1 border border-gray-300 rounded-lg p-3">
+          <button type="button" (click)="addTag(tagInput)" class="bg-gray-100 px-4 rounded-lg font-bold">Add</button>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <span *ngFor="let tag of tags()" class="bg-emerald-100 text-emerald-700 px-3 py-1 rounded-full text-xs font-bold flex items-center gap-2">
+            #{{ tag }}
+            <button type="button" (click)="removeTag(tag)" class="hover:text-red-500"><i class="fas fa-times"></i></button>
+          </span>
+        </div>
+      </div>
+
+      <div class="flex justify-end pt-6 border-t border-gray-100 mt-8">
+        <button type="button" routerLink="/feed" class="px-6 py-3 text-gray-600 font-medium hover:bg-gray-50 rounded-lg transition mr-2">Cancel</button>
+        
+        <button type="submit" [disabled]="isSubmitting()" class="bg-gray-900 hover:bg-gray-800 text-white px-8 py-3 rounded-lg font-bold shadow-md hover:shadow-lg transition transform active:scale-95 flex items-center gap-2 disabled:opacity-50 min-w-[140px] justify-center">
+          <span *ngIf="isSubmitting()"><i class="fas fa-spinner fa-spin"></i></span>
+          
+          <span *ngIf="isSubmitting()" class="text-sm">
+             {{ uploadProgress() || 'Processing...' }}
+          </span>
+          
+          <span *ngIf="!isSubmitting()"><i class="fas fa-paper-plane"></i> Submit Post</span>
+        </button>
+      </div>
+
+    </form>
+  </div>
+</div>
+
+<div *ngIf="showSuccessModal()" class="fixed inset-0 z-[100] flex items-center justify-center p-4">
+  
+  <div class="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity"></div>
+
+  <div class="relative bg-white rounded-2xl shadow-2xl p-8 max-w-sm w-full text-center transform scale-100 animate-bounce-in">
+    
+    <div class="w-20 h-20 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-6">
+      <i class="fas fa-check text-4xl text-emerald-500"></i>
+    </div>
+    
+    <h2 class="text-2xl font-bold text-gray-800 mb-2">Post Submitted!</h2>
+    <p class="text-gray-500 mb-8">Your post has been sent for review. It will appear in the feed once approved by an admin.</p>
+    
+    <button (click)="closeModal()" class="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-3 rounded-xl transition shadow-md">
+      Okay, Got it!
+    </button>
+    
+  </div>
+</div>
