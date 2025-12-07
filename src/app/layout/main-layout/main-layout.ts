@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core'; // <--- Added signal
+import { Component, inject, signal } from '@angular/core';
 import { RouterLink, RouterOutlet, RouterLinkActive } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { AuthService } from '../../core/auth/auth.service';
@@ -20,7 +20,11 @@ export class MainLayout {
   private eventService = inject(EventService);
 
   // LOGOUT MODAL STATE
-  showLogoutModal = signal(false); // <--- NEW
+  showLogoutModal = signal(false);
+
+  // SCROLL STATE (For Mobile Nav)
+  isMobileNavHidden = signal(false);
+  private lastScrollTop = 0;
 
   // 1. User Notification Counter
   unreadCount$: Observable<number> = this.auth.userProfile$.pipe(
@@ -63,6 +67,24 @@ export class MainLayout {
   );
 
   // --- ACTIONS ---
+
+  // SCROLL HANDLER
+  onScroll(event: Event) {
+    const target = event.target as HTMLElement;
+    const currentScroll = target.scrollTop;
+    
+    // Threshold: Only trigger after scrolling 50px to avoid jitter
+    if (Math.abs(currentScroll - this.lastScrollTop) > 10) {
+      if (currentScroll > this.lastScrollTop && currentScroll > 50) {
+        // Scrolling Down
+        this.isMobileNavHidden.set(true);
+      } else {
+        // Scrolling Up
+        this.isMobileNavHidden.set(false);
+      }
+      this.lastScrollTop = currentScroll <= 0 ? 0 : currentScroll; // For Mobile or negative scrolling
+    }
+  }
 
   openLogoutModal() {
     this.showLogoutModal.set(true);

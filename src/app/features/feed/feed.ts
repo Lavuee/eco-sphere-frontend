@@ -24,7 +24,9 @@ export class Feed implements OnInit {
   
   loading = signal(true);
   error = signal(false);
-  articles = signal<any[]>([]);
+  
+  // Updated type to match RSS feed structure
+  articles = signal<{title: string, link: string}[]>([]);
   communityPosts = signal<Post[]>([]);
   
   // Filtering State
@@ -36,7 +38,7 @@ export class Feed implements OnInit {
   // Input for new comments
   newCommentText = signal(''); 
 
-  // --- SHARE & TOAST STATE (NEW) ---
+  // --- SHARE & TOAST STATE ---
   showToast = signal(false);
   toastMessage = signal('');
 
@@ -84,10 +86,29 @@ export class Feed implements OnInit {
   }
 
   loadNews() {
-    this.http.get<any[]>('http://localhost:3000/api/scrape-news').subscribe({
-      next: (data) => this.articles.set(data),
+    // 1. ScienceDaily Sustainability RSS Feed URL
+    const RSS_URL = 'https://www.sciencedaily.com/rss/earth_climate/sustainability.xml';
+    
+    // 2. Use rss2json API to convert XML to JSON and bypass browser CORS restrictions
+    // This allows the frontend to fetch data without a backend server.
+    const API_ENDPOINT = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(RSS_URL)}`;
+
+    this.http.get<any>(API_ENDPOINT).subscribe({
+      next: (data) => {
+        if (data.status === 'ok' && data.items) {
+          // Map the RSS items to a clean format
+          const mappedArticles = data.items.slice(0, 6).map((item: any) => ({
+            title: item.title,
+            link: item.link
+          }));
+          this.articles.set(mappedArticles);
+        } else {
+          console.error('RSS API Status not OK');
+          this.error.set(true);
+        }
+      },
       error: (err) => {
-        console.error(err);
+        console.error('Failed to fetch news feed', err);
         this.error.set(true);
       }
     });
@@ -113,12 +134,11 @@ export class Feed implements OnInit {
     this.activeHashtag.set(null);
   }
 
-  // --- SHARE FUNCTIONALITY (NEW) ---
+  // --- SHARE FUNCTIONALITY ---
   async onShare(post: Post, event: Event) {
-    event.stopPropagation(); // Prevent clicking the share button from opening the post details
+    event.stopPropagation();
     event.preventDefault();
 
-    // Construct the shareable URL
     const url = `${window.location.origin}/feed/${post.id}`;
     const shareData = {
       title: post.title,
@@ -126,16 +146,13 @@ export class Feed implements OnInit {
       url: url
     };
 
-    // 1. Try Native Web Share API (Mobile/Modern Browsers)
     if (navigator.share) {
       try {
         await navigator.share(shareData);
       } catch (err) {
-        // User cancelled or error, ignore
         console.debug('Share cancelled');
       }
     } 
-    // 2. Fallback: Copy to Clipboard
     else {
       try {
         await navigator.clipboard.writeText(url);
@@ -150,7 +167,7 @@ export class Feed implements OnInit {
   triggerToast(msg: string) {
     this.toastMessage.set(msg);
     this.showToast.set(true);
-    setTimeout(() => this.showToast.set(false), 3000); // Hide after 3 seconds
+    setTimeout(() => this.showToast.set(false), 3000);
   }
 
   toggleLike(post: Post) {
@@ -171,7 +188,6 @@ export class Feed implements OnInit {
         return p;
       }));
 
-      // API Call & Notification
       this.postService.toggleLike(post.id!, user.uid).then(() => {
         if (!isLiked && post.authorId !== user.uid) {
           this.notificationService.send(
@@ -189,7 +205,6 @@ export class Feed implements OnInit {
     this.authService.userProfile$.pipe(take(1)).subscribe(user => {
       if (!user) { alert('Login to save posts'); return; }
 
-      // Optimistic Update
       this.communityPosts.update(posts => posts.map(p => {
         if (p.id === post.id) {
           const isSaved = p.savedBy?.includes(user.uid);
@@ -218,7 +233,6 @@ export class Feed implements OnInit {
         createdAt: Timestamp.now()
       };
 
-      // Optimistic Update
       this.communityPosts.update(posts => posts.map(p => {
         if (p.id === post.id) {
           return { ...p, comments: [...(p.comments || []), newComment] };
@@ -235,7 +249,7 @@ export class Feed implements OnInit {
             `/feed/${post.id}`
           );
         }
-        this.newCommentText.set(''); // Clear input
+        this.newCommentText.set(''); 
       });
     });
   }
